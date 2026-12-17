@@ -1,0 +1,24 @@
+{
+  "catalog_sha256": "e0ab17576e740da78a3de400740eff636fe1b816cdeabc508c00a56166a75bce",
+  "code_sha256": "41d2b2ad22291f01fe77920d16c8f14f62df9083e10a783c38b4a785387b0737",
+  "seed": 42,
+  "backbone": "DeepPavlov/rubert-base-cased",
+  "revision": "4036cab694767a299f2b9e6492909664d9414229",
+  "max_length": 64,
+  "catalog_rows": 50000,
+  "held_ids": 1012,
+  "after_group_and_id_filter": 29353,
+  "removed_near": 407,
+  "train": {
+    "rows": 27346,
+    "tokens": 356506,
+    "truncated": 8,
+    "sha256": "f4a7caaa819fbc910a4026d7ecf6ccbadbf8f94676a9f51a7bec0bdb2c08e97f"
+  },
+  "control": {
+    "rows": 500,
+    "tokens": 6630,
+    "truncated": 0,
+    "sha256": "c155bd052d8725588695b5a73079c4afcecfadf85c7c1dadf059e04bcfc1272e"
+  }
+}

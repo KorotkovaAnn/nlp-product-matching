@@ -1,0 +1,17 @@
+{
+  "seed": 42,
+  "inputs": {
+    "train": "ef47dbb95783c0a90654aa764ad204fc95f399e98ac40d2e5dd1982769d9506f",
+    "validation": "9e5ba5a518f37c496c19c87908b9f53afff5e15c2722eb1cf6301e64c5e4a8e8",
+    "hard_negatives": "c82464b16d16bd686d912b5b73556e502b8a746fb9576e2385b764ef4b30f3a4",
+    "mining_manifest": "f296c47d3e6cc54c84d2c17a3dbaddde351eac77105c70607791f320b16ee70d"
+  },
+  "generator_sha256": "be089980cadc92d5bcdf640dbc2afd419e0994ef0fb1223bbaebf8f33ee16a2c",
+  "extra_sha256": "6cd45603dc66cc7e069cf9ff09ea5e1223a797412a027adb4e1a302ef3d70593",
+  "counts": {
+    "сокращение": 13,
+    "единица": 13,
+    "порядок слов": 13,
+    "опечатка": 13
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "catalog_sha256": "e0ab17576e740da78a3de400740eff636fe1b816cdeabc508c00a56166a75bce",
+  "splits": {
+    "train": "ef47dbb95783c0a90654aa764ad204fc95f399e98ac40d2e5dd1982769d9506f",
+    "validation": "9e5ba5a518f37c496c19c87908b9f53afff5e15c2722eb1cf6301e64c5e4a8e8"
+  },
+  "gold_sha256": "86a20b1364931c78b262431e56feebd8df3ad72873af2a18648dc83ae6a3ea3e",
+  "e5_model_sha256": "2ef1a16646a584d431fc5e5ad70400a8493d925f3344137264dac78a18bc9438",
+  "mining_code_sha256": "81896e1e574bc70c34b76aaad03795c523439038f41b5edb446ea6d234b285ca",
+  "extra_sha256": "c82464b16d16bd686d912b5b73556e502b8a746fb9576e2385b764ef4b30f3a4",
+  "scored": 1234,
+  "selected": 52,
+  "predicted_duplicate_before_dedup": 62,
+  "kinds": {
+    "обозначение": 24,
+    "диаметр": 1,
+    "цвет": 3,
+    "сторона": 15,
+    "параметр": 6,
+    "габариты": 3
+  },
+  "e5_predictions": {
+    "duplicate": 52
+  }
+}

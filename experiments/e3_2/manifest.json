@@ -1,0 +1,147 @@
+{
+  "inputs": {
+    "train": "ef47dbb95783c0a90654aa764ad204fc95f399e98ac40d2e5dd1982769d9506f",
+    "validation": "9e5ba5a518f37c496c19c87908b9f53afff5e15c2722eb1cf6301e64c5e4a8e8"
+  },
+  "e31_config": {
+    "code_sha256": "048c9e210761f3dd031550acd387fc40abedf14f351d0d1f4dd7d584ddf376b4",
+    "bge": {
+      "model": "bge-reranker-v2-m3",
+      "files": {
+        "model.safetensors": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286",
+        "config.json": "13dcd6c31d9fec9d1d8e158702072f62d7fa7d312a64b9fe057bec9a08cfe41a",
+        "tokenizer.json": "69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15",
+        "tokenizer_config.json": "7e4c1cc848840aeccdd763458c18dd525eb0f795c992e00ebe9c28554e7db2d4",
+        "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+        "sentencepiece.bpe.model": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+      },
+      "input_sha256": {
+        "train": "ef47dbb95783c0a90654aa764ad204fc95f399e98ac40d2e5dd1982769d9506f",
+        "validation": "9e5ba5a518f37c496c19c87908b9f53afff5e15c2722eb1cf6301e64c5e4a8e8"
+      },
+      "code_sha256": "bc4f06fc9f8ea36ea3d0076648a8ea3b087b4fb95e8d4dc026a85fc7d79becb1",
+      "e2_sha256": "8eeea48dbfda617a7a61e2e5cbd22661dd99996ca8c677dfc9b144807d5e95ed",
+      "device": "cpu",
+      "torch": "2.15.0",
+      "transformers": "4.57.6",
+      "batch_size": 8,
+      "max_length": 256,
+      "scoring": "single logit, sorted E2 cards, frozen model",
+      "selection": "max validation macro F1; ties: higher high, then higher low"
+    },
+    "e5_code": {
+      "e4": "6cd92b409dc03f9c717824d16c7da89bd1b72e5cc77c6f5fc969ee3dc0ee2bf7",
+      "attributes": "a27f190b94927b5463111ae1f4108a92e5bdc541365d67d39b6f61f0831d5ab5",
+      "e2": "8eeea48dbfda617a7a61e2e5cbd22661dd99996ca8c677dfc9b144807d5e95ed",
+      "e0": "bbfd560231a85c2823e9aad9a4035acffe62d92c55b88cfdf760577f41d2da79",
+      "e5": "0dc2d91292c6bf81f96b28d15289e3b36e36991e0e9f3ad8ee28aee6fe67ce37",
+      "features": "e6147e8b0eb2d7f6c35503d305ab5e52997b974ccd65e9bde2fa6a2e21a0d534"
+    },
+    "e1_code": "69fdb97408a7ffb30c41ed4ad3bf6d643df66de5006bb4f403a46acace6c1577",
+    "catboost": "1.2.10",
+    "parameters": {
+      "loss_function": "MultiClass",
+      "iterations": 250,
+      "learning_rate": 0.05,
+      "depth": 4,
+      "random_seed": 42,
+      "thread_count": 1,
+      "allow_writing_files": false,
+      "verbose": false
+    },
+    "features": [
+      "tfidf",
+      "rapidfuzz",
+      "артикул_match",
+      "артикул_conflict",
+      "единица_match",
+      "единица_conflict",
+      "серийный номер_match",
+      "серийный номер_conflict",
+      "учетный номер_match",
+      "учетный номер_conflict",
+      "стандарт_match",
+      "стандарт_conflict",
+      "резьба_match",
+      "резьба_conflict",
+      "шаг_match",
+      "шаг_conflict",
+      "длина_match",
+      "длина_conflict",
+      "обозначение резьбы_match",
+      "обозначение резьбы_conflict",
+      "диаметр_match",
+      "диаметр_conflict",
+      "размеры_match",
+      "размеры_conflict",
+      "плотность_match",
+      "плотность_conflict",
+      "размер_match",
+      "размер_conflict",
+      "объем_match",
+      "объем_conflict",
+      "масса_match",
+      "масса_conflict",
+      "мощность_match",
+      "мощность_conflict",
+      "напряжение_match",
+      "напряжение_conflict",
+      "ток_match",
+      "ток_conflict",
+      "давление_match",
+      "давление_conflict",
+      "сопротивление_match",
+      "сопротивление_conflict",
+      "память_match",
+      "память_conflict",
+      "количество_match",
+      "количество_conflict",
+      "срок_match",
+      "срок_conflict",
+      "процент_match",
+      "процент_conflict",
+      "состояние_match",
+      "состояние_conflict",
+      "цвет_match",
+      "цвет_conflict",
+      "сторона_match",
+      "сторона_conflict",
+      "материал_match",
+      "материал_conflict",
+      "обозначение_match",
+      "обозначение_conflict",
+      "маркировка_match",
+      "маркировка_conflict",
+      "bge_logit"
+    ],
+    "decision": "argmax",
+    "variants": {
+      "without_bge": 62,
+      "with_bge": 63
+    },
+    "tfidf": {
+      "analyzer": "char_wb",
+      "ngram_range": [
+        3,
+        5
+      ],
+      "train_items": 1315
+    },
+    "labels_in_matrix_order": [
+      "not_duplicate",
+      "needs_review",
+      "duplicate"
+    ]
+  },
+  "seed": 42,
+  "groups": 504,
+  "folds": 5,
+  "table_sha256": "3a3242293969ac201fe84ba936e7e1a8405b5ee214b6c41060cb43a48e068796",
+  "timing": {
+    "seconds": 26.55141120799817,
+    "pairs": 687,
+    "truncated": 0
+  },
+  "mine_sha256": "81896e1e574bc70c34b76aaad03795c523439038f41b5edb446ea6d234b285ca",
+  "prepare_sha256": "e265be7f54426916f460c705851c4840b9f9fc9bbf1ebcc831ead4d3d0d8d15b"
+}

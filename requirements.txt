@@ -1,0 +1,21 @@
+# Python 3.13 · данные, правила и классификация
+numpy==2.5.5
+openpyxl==3.1.5
+rapidfuzz==3.14.7
+scikit-learn==1.10.0
+catboost==1.2.10
+
+# ruBERT, BGE и Qwen
+torch==2.15.0
+transformers==4.57.6
+safetensors==0.8.0
+tqdm==4.70.2
+
+# Анализ данных и выполнение EDA.ipynb
+pandas==3.1.2
+matplotlib==3.11.2
+umap-learn==0.6.0
+ipython==9.19.1
+ipykernel==7.4.0
+nbformat==5.11.1
+nbclient==0.11.0
