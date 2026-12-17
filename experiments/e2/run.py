@@ -21,13 +21,14 @@ from transformers import (
     set_seed,
 )
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 
 
 MODEL_ID = "DeepPavlov/rubert-base-cased"
 REVISION = "4036cab694767a299f2b9e6492909664d9414229"
-RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS = layout.results("e2")
 LABELS = e0.LABELS
 MAX_LENGTH = 256
 LEARNING_RATE = 2e-5
@@ -180,7 +181,7 @@ def train_model(args, train, validation, hashes):
     }
     save_results(output, validation, best_probabilities, metadata)
     print(f"Лучшая эпоха: {best_epoch}, validation Macro F1: {best_f1:.2%}")
-    print(f'Gold: .venv/bin/python -m experiments.e2.run --device {args.device} --gold "{output}"')
+    return output
 
 
 def score_gold(args, train, validation, hashes):
@@ -218,7 +219,9 @@ def main():
     parser.add_argument("--device", choices=["mps", "cpu", "cuda"], default="mps")
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--gold", type=Path, metavar="RUN_DIR", help="Score an existing run on gold")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--with-gold", action="store_true")
+    modes.add_argument("--gold", type=Path, metavar="RUN_DIR", help="Score an existing run on gold")
     args = parser.parse_args()
     if args.batch_size < 1 or args.epochs < 1:
         parser.error("Batch size and epochs must be positive")
@@ -229,10 +232,12 @@ def main():
     set_seed(SEED)
     print(f"E2 | {MODEL_ID} | устройство: {args.device} | batch: {args.batch_size}", flush=True)
     splits = load_splits()
-    if args.gold:
-        score_gold(args, *splits)
-    else:
-        train_model(args, *splits)
+    if not args.gold:
+        args.gold = train_model(args, *splits)
+        if not args.with_gold:
+            print(f'Gold: python -m experiments.e2.run --device {args.device} --gold "{args.gold}"')
+            return
+    score_gold(args, *splits)
 
 
 if __name__ == "__main__":

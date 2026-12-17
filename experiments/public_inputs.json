@@ -1,0 +1,7 @@
+{
+  "gold_pairs.csv": "ddd33233d9e67fbc0bb5d9c7ea6d35ceefe924f3cbf40f88b124ab1da6c87361",
+  "hard_negatives.csv": "85bb470acacc58364e1c5072c10192d8c51060a7bfcf8dac00c35307e4137453",
+  "synthetic_positives.csv": "5350648461d2f310b9e88e771592a6e43a7c27b9dde2d97db6d22db51355d61b",
+  "train_pairs.csv": "e27e2dd7a33518b45960b13d40aaaa3254316726ad8f5b2bbb5c6b05cc753a29",
+  "validation_pairs.csv": "4acaae0013826028c4749edde695da51e47c364346517bdb26d8205893c38416"
+}

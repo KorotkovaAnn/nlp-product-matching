@@ -16,16 +16,28 @@ from torch.nn import functional as F
 from tqdm.auto import tqdm
 from transformers import get_linear_schedule_with_warmup, set_seed
 
+from experiments import paths as layout
 from experiments.e0 import gold, run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
 from experiments.e9 import model as qwen
 
-RESULTS = Path(__file__).resolve().parent / "results"
-BASELINES = {"e2": e2.RESULTS / "20261217-103907-130971/gold",
-             "e32": RESULTS.parents[1] / "e3_2/results/20261217-115435-754762/gold"}
+RESULTS = layout.results("e9")
 LR = 1e-4
 EFFECTIVE_BATCH = 8
+
+
+def baselines():
+    # Comparisons are diagnostics only. Qwen can be evaluated independently.
+    folders = {}
+    for key, name in (("e2", "e2"), ("e32", "e3_2")):
+        try:
+            folder = layout.latest(name) / "gold"
+        except FileNotFoundError:
+            continue
+        if (folder / "metrics.json").is_file():
+            folders[key] = folder
+    return folders
 
 
 def configuration(path, hashes):
@@ -171,7 +183,7 @@ def score_gold(run, args, config, tokenizer, model, codes, train, val):
     loader, stats = qwen.make_loader(rows, tokenizer, args.batch_size)
     report, probs, seconds = evaluate(model, loader, rows, codes, args.device)
     comparisons = {f"comparison_to_{k}": compare(rows, probs, path, gold_hash)
-                   for k, path in BASELINES.items()}
+                   for k, path in baselines().items()}
     print(f"Gold Macro F1 {report['macro avg']['f1-score']:.2%}, accuracy {report['accuracy']:.2%}")
     for key in e2.LABELS:
         v = report[key]

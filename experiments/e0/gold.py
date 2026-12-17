@@ -7,10 +7,11 @@ from pathlib import Path
 import numpy as np
 from openpyxl import load_workbook
 
+from experiments import paths
 from . import run as e0
 
 
-GOLD = e0.DATA / "gold_pairs_350_review.xlsx"
+GOLD = e0.DATA / ("gold_pairs.csv" if paths.PUBLIC else "gold_pairs_350_review.xlsx")
 BASELINE = e0.RESULTS / "metrics.json"
 OUTPUT = e0.RESULTS / "gold"
 LABELS_RU = {"Дубль": e0.D, "Не дубль": e0.N, "Недостаточно данных": e0.REVIEW}
@@ -21,6 +22,11 @@ def digest(path):
 
 
 def read_gold():
+    if paths.PUBLIC:
+        rows = e0.load(GOLD)
+        if len(rows) != 350 or len(e0.documents(rows)) != 700:
+            raise ValueError("Expected 350 gold pairs with 700 distinct card IDs")
+        return rows
     book = load_workbook(GOLD, read_only=True, data_only=True)
     try:
         cards = {}

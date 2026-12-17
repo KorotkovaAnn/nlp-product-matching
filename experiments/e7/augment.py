@@ -7,15 +7,16 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import digest
 from experiments.e2 import run as e2
 from experiments.e5 import features
 from experiments.e6 import mine, run as e6
 
-HERE = Path(__file__).resolve().parent
-EXTRA = HERE / "synthetic_positives.csv"
-MANIFEST = HERE / "augmentation.json"
+HERE = layout.results("e7") / "prepared"
+EXTRA = (layout.DATA if layout.PUBLIC else HERE) / "synthetic_positives.csv"
+MANIFEST = layout.PUBLIC_INPUTS if layout.PUBLIC else HERE / "augmentation.json"
 PER_KIND = 13
 KINDS = ("сокращение", "единица", "порядок слов", "опечатка")
 ABBREVIATIONS = {"размер": "р-р", "комплект": "компл.", "модель": "мод.",
@@ -116,27 +117,45 @@ def generate(train, validation):
     return selected
 
 
+def metadata():
+    if layout.PUBLIC:
+        layout.check_public_inputs()
+        return {"source": "public", "extra_sha256": digest(EXTRA)}
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+
 def validate(extra, train, validation):
     sources = e0.documents(train)
     held = set(e0.documents(validation)) | mine.gold_ids()
     seen = set()
-    if Counter(r["reason"] for r in extra) != Counter({k: PER_KIND for k in KINDS}):
-        raise ValueError("Unexpected augmentation mix")
+    counts = Counter()
     for row in extra:
         i, j = row["row_id_a"], row["row_id_b"]
         a, b = row["name_a"], row["name_b"]
-        if (row["label"] != e0.D or row["label_source"] != "synthetic_positive"
+        # Infer the edit from the two public names, without a private reason column.
+        kind = next((k for k, text in variants(a.strip()) if text == b), None)
+        counts[kind] += 1
+        if (row["label"] != e0.D or not kind
+                or (not layout.PUBLIC and (row["label_source"] != "synthetic_positive"
+                                           or row["reason"] != kind))
                 or sources.get(i) != signature(a) or j != f"SYN-{i}" or j in sources
-                or {i, j} & held or (row["reason"], b) not in variants(a.strip())
+                or {i, j} & held
                 or any(row[f"{f}_a"] != row[f"{f}_b"] for f in ("unit", "article"))
                 or e0.NUMBER.findall(e0.normalize(a)) != e0.NUMBER.findall(e0.normalize(b))
                 or e2.card(row, "a") == e2.card(row, "b")
                 or {signature(a), signature(b)} & seen):
             raise ValueError(f"Invalid augmentation: {row['pair_id']}")
         seen.update((signature(a), signature(b)))
+    if counts != Counter({k: PER_KIND for k in KINDS}):
+        raise ValueError("Unexpected augmentation mix")
 
 
 def main():
+    if layout.PUBLIC:
+        layout.check_public_inputs()
+        print(f"Используются готовые синтетические пары {EXTRA}.")
+        return
+    HERE.mkdir(parents=True, exist_ok=True)
     train, validation, hashes = e6.load_splits()
     extra = generate(train, validation)
     validate(extra, train, validation)

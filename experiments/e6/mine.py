@@ -13,6 +13,7 @@ import torch
 from openpyxl import load_workbook
 from rapidfuzz.fuzz import ratio
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest
 from experiments.e2 import run as e2
@@ -20,11 +21,10 @@ from experiments.e4 import attributes
 from experiments.e5 import run as e5
 
 
-HERE = Path(__file__).resolve().parent
+HERE = layout.results("e6") / "prepared"
 CATALOG = e0.DATA.parent / "nomenclature_for_matching.csv"
-CHECKPOINT = e5.RESULTS / "20261217-105956-504345"
-EXTRA = HERE / "hard_negatives.csv"
-MANIFEST = HERE / "mining.json"
+EXTRA = (layout.DATA if layout.PUBLIC else HERE) / "hard_negatives.csv"
+MANIFEST = layout.PUBLIC_INPUTS if layout.PUBLIC else HERE / "mining.json"
 COLUMNS = {
     "row_id": "row_id", "code": "Код", "name": "Наименование",
     "full_name": "НаименованиеПолное", "article": "Артикул", "unit": "ЕдиницаИзмерения",
@@ -50,6 +50,10 @@ PATTERNS = {
 
 
 def gold_ids():
+    if layout.PUBLIC:
+        with GOLD.open(encoding="utf-8-sig", newline="") as stream:
+            return {r[k] for r in csv.DictReader(stream, delimiter=";")
+                    for k in ("row_id_a", "row_id_b")}
     book = load_workbook(GOLD, read_only=True, data_only=True)
     try:
         # Read only row identifiers, never expert labels or gold predictions.
@@ -211,8 +215,8 @@ def propose(catalog, train, validation):
 
 @torch.inference_mode()
 def rank(rows, device):
-    metadata = json.loads((CHECKPOINT / "metrics.json").read_text(encoding="utf-8"))
-    path = CHECKPOINT / "model"
+    metadata = json.loads((layout.latest("e5") / "metrics.json").read_text(encoding="utf-8"))
+    path = layout.latest("e5") / "model"
     if metadata["code_sha256"] != e5.code_hashes() or digest(path / "model.safetensors") != metadata["model_sha256"]:
         raise ValueError("Mining requires the original E5 model and feature extractor")
     tokenizer = e5.BertTokenizerFast.from_pretrained(path, local_files_only=True, fix_mistral_regex=False)
@@ -251,6 +255,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", choices=["cpu", "mps", "cuda"], default="cpu")
     args = parser.parse_args()
+    if layout.PUBLIC:
+        layout.check_public_inputs()
+        print(f"Используется готовый набор {EXTRA}. Повторный отбор требует исходного справочника.")
+        return
+    HERE.mkdir(parents=True, exist_ok=True)
     train, validation, hashes = e2.load_splits()
     with CATALOG.open(encoding="utf-8-sig", newline="") as stream:
         catalog = {row["row_id"]: row for row in csv.DictReader(stream, delimiter=";")}

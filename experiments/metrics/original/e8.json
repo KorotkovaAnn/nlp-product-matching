@@ -1,0 +1,180 @@
+{
+  "experiment": "e8",
+  "dataset": "original",
+  "labels_in_matrix_order": [
+    "not_duplicate",
+    "needs_review",
+    "duplicate"
+  ],
+  "run": "20261217-113311-028301",
+  "best_epoch": 4,
+  "epochs": 5,
+  "batch_size": 8,
+  "learning_rate": 2e-05,
+  "seed": 42,
+  "device": "mps",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.9363053062772931,
+      "validation_macro_f1": 0.7564213564213564,
+      "seconds": 13.63950591700268
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.501658396458656,
+      "validation_macro_f1": 0.9587780318912396,
+      "seconds": 13.170945416990435
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.24104155643399236,
+      "validation_macro_f1": 0.97287074991584,
+      "seconds": 13.031595375010511
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.139235019589646,
+      "validation_macro_f1": 0.9838870920317553,
+      "seconds": 13.098097166977823
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.08965882319867535,
+      "validation_macro_f1": 0.983722449949504,
+      "seconds": 13.900927792012226
+    }
+  ],
+  "validation": {
+    "not_duplicate": {
+      "precision": 0.9887640449438202,
+      "recall": 0.9777777777777777,
+      "f1-score": 0.9832402234636871,
+      "support": 90.0
+    },
+    "needs_review": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 27.0
+    },
+    "duplicate": {
+      "precision": 0.9583333333333334,
+      "recall": 0.9787234042553191,
+      "f1-score": 0.968421052631579,
+      "support": 47.0
+    },
+    "accuracy": 0.9817073170731707,
+    "macro avg": {
+      "precision": 0.9823657927590511,
+      "recall": 0.9855003940110323,
+      "f1-score": 0.9838870920317553,
+      "support": 164.0
+    },
+    "weighted avg": {
+      "precision": 0.981892870192747,
+      "recall": 0.9817073170731707,
+      "f1-score": 0.9817524974720491,
+      "support": 164.0
+    },
+    "confusion_matrix": [
+      [
+        88,
+        0,
+        2
+      ],
+      [
+        0,
+        27,
+        0
+      ],
+      [
+        1,
+        0,
+        46
+      ]
+    ],
+    "predicted_counts": {
+      "duplicate": 48,
+      "needs_review": 27,
+      "not_duplicate": 89
+    },
+    "duplicate_average_precision_known": 0.9978081764135354
+  },
+  "gold": {
+    "not_duplicate": {
+      "precision": 0.8172043010752689,
+      "recall": 0.926829268292683,
+      "f1-score": 0.8685714285714285,
+      "support": 164.0
+    },
+    "needs_review": {
+      "precision": 0.7959183673469388,
+      "recall": 0.8297872340425532,
+      "f1-score": 0.8125,
+      "support": 47.0
+    },
+    "duplicate": {
+      "precision": 0.9217391304347826,
+      "recall": 0.762589928057554,
+      "f1-score": 0.8346456692913385,
+      "support": 139.0
+    },
+    "accuracy": 0.8485714285714285,
+    "macro avg": {
+      "precision": 0.84495393295233,
+      "recall": 0.8397354767975967,
+      "f1-score": 0.8385723659542558,
+      "support": 350.0
+    },
+    "weighted avg": {
+      "precision": 0.8558611650631,
+      "recall": 0.8485714285714285,
+      "f1-score": 0.8475684637634582,
+      "support": 350.0
+    },
+    "confusion_matrix": [
+      [
+        152,
+        6,
+        6
+      ],
+      [
+        5,
+        39,
+        3
+      ],
+      [
+        29,
+        4,
+        106
+      ]
+    ],
+    "predicted_counts": {
+      "not_duplicate": 186,
+      "needs_review": 49,
+      "duplicate": 115
+    },
+    "duplicate_average_precision_known": 0.9528791351232773
+  },
+  "mlm": {
+    "epochs": 1,
+    "batch_size": 32,
+    "steps": 855,
+    "learning_rate": 1e-05,
+    "mask_rate": 0.15,
+    "training_seconds": 175.63364237500355,
+    "train_loss": 4.497605483093884,
+    "train_positions": 53478,
+    "before": {
+      "loss": 6.431629397989711,
+      "accuracy": 0.20136186770428016,
+      "positions": 1028
+    },
+    "after": {
+      "loss": 4.1055052665421,
+      "accuracy": 0.32003891050583655,
+      "positions": 1028
+    }
+  }
+}

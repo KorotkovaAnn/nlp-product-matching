@@ -14,11 +14,11 @@ import transformers
 from tqdm.auto import tqdm
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
 
-HERE = Path(__file__).resolve().parent
 DEFAULT_MODEL = Path.home() / "bge-reranker-v2-m3"
 TARGET = .99
 
@@ -144,7 +144,7 @@ def main():
     if any(info.values()) or model.config.num_labels != 1:
         raise ValueError(f"Expected complete BGE reranker weights: {info}")
     model.to(args.device).eval()
-    run = args.gold or HERE / "results" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    run = args.gold or layout.results("e3") / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     print(f"E3 | {args.model} | {args.device} | {run}", flush=True)
     if not args.gold:
         scores, timing = score(validation, tokenizer, model, args)

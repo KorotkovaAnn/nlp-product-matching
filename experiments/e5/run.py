@@ -15,6 +15,7 @@ from transformers import (BertModel, BertPreTrainedModel, BertTokenizerFast,
                           get_linear_schedule_with_warmup, set_seed)
 from transformers.modeling_outputs import SequenceClassifierOutput
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
@@ -22,7 +23,7 @@ from experiments.e4 import run as e4
 from experiments.e5 import features
 
 
-RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS = layout.results("e5")
 
 
 class FusionModel(BertPreTrainedModel):

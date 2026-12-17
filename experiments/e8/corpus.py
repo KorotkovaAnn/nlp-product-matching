@@ -9,18 +9,36 @@ from pathlib import Path
 
 from transformers import BertTokenizerFast
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import digest
 from experiments.e2 import run as e2
 from experiments.e6 import mine
 from experiments.e7 import run as e7
 
-MANIFEST = Path(__file__).with_name("corpus.json")
+MANIFEST = layout.results("e8") / "prepared" / "corpus.json"
 MAX_LENGTH = 64
 CONTROL_SIZE = 500
 
 
-def build(train, validation):
+def public_names():
+    """A smaller, distinct MLM experiment using only the original public train split."""
+    source = layout.DATA / "train_pairs.csv"
+    docs = e0.documents(e0.load(source))
+    items = sorted({text for text in docs.values() if len(text.split()) >= 2})
+    random.Random(e2.SEED).shuffle(items)
+    split = max(1, len(items) // 10)
+    if split >= len(items):
+        raise ValueError("Too few unique training names for MLM")
+    # Use the same (id, text) format as the local catalog corpus.
+    records = list(enumerate(items))
+    return records[split:], records[:split], {
+        "source": "public/train_pairs.csv", "train_sha256": digest(source),
+        "unique_names": len(items),
+    }
+
+
+def catalog_names(train, validation):
     with mine.CATALOG.open(encoding="utf-8-sig", newline="") as stream:
         catalog = {row["row_id"]: row for row in csv.DictReader(stream, delimiter=";")}
     held = set(e0.documents(validation)) | mine.gold_ids()
@@ -51,12 +69,20 @@ def build(train, validation):
         target.extend(items)
     if len(control) != CONTROL_SIZE or not training:
         raise ValueError("Unexpected corpus size")
+    return training, control, {
+        "catalog_sha256": digest(mine.CATALOG), "catalog_rows": len(catalog),
+        "held_ids": len(held), "after_group_and_id_filter": len(candidates),
+        "removed_near": len(near),
+    }
+
+
+def build(train, validation):
+    training, control, source = public_names() if layout.PUBLIC else catalog_names(train, validation)
     tokenizer = BertTokenizerFast.from_pretrained(e2.MODEL_ID, revision=e2.REVISION,
                                                   local_files_only=True)
-    info = {"catalog_sha256": digest(mine.CATALOG), "code_sha256": digest(Path(__file__)),
+    info = {**source, "code_sha256": digest(Path(__file__)),
             "seed": e2.SEED, "backbone": e2.MODEL_ID, "revision": e2.REVISION,
-            "max_length": MAX_LENGTH, "catalog_rows": len(catalog), "held_ids": len(held),
-            "after_group_and_id_filter": len(candidates), "removed_near": len(near)}
+            "max_length": MAX_LENGTH}
     splits = {}
     for key, items in (("train", training), ("control", control)):
         ids = tokenizer([text for _, text in items], return_attention_mask=False,
@@ -75,5 +101,6 @@ def build(train, validation):
 if __name__ == "__main__":
     train, validation, _ = e7.load_splits()
     _, _, report = build(train, validation)
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(report)

@@ -13,10 +13,11 @@ from rapidfuzz import fuzz
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import average_precision_score, classification_report, confusion_matrix
 
+from experiments import paths as layout
 
-HERE = Path(__file__).resolve().parent
-DATA = HERE.parents[1] / "data" / "labels"
-RESULTS = HERE / "results"
+
+DATA = layout.DATA
+RESULTS = layout.results("e0")
 LABELS = ["not_duplicate", "needs_review", "duplicate"]
 N, REVIEW, D = LABELS
 NGRAM_RANGE = (3, 5)
@@ -200,7 +201,7 @@ def main():
         }
         print(f"{variant:14} {low:.2f}–{high:.2f}   {report['macro avg']['f1-score']:8.2%}"
               f"  {report[D]['precision']:11.2%}  {report[D]['recall']:8.2%}")
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     export(validation, val_scores, val_rules, predictions)
     (RESULTS / "metrics.json").write_text(json.dumps(results, indent=2, ensure_ascii=False)
                                           + "\n", encoding="utf-8")

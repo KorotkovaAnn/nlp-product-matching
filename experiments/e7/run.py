@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 from transformers import BertTokenizerFast, set_seed
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
@@ -17,18 +18,17 @@ from experiments.e5 import run as e5
 from experiments.e6 import run as e6
 from experiments.e7 import augment
 
-RESULTS = Path(__file__).resolve().parent / "results"
-BASELINE = e6.RESULTS / "20261217-111201-416383"
+RESULTS = layout.results("e7")
 
 
 def load_splits():
     train, validation, hashes = e6.load_splits()
-    baseline = json.loads((BASELINE / "metrics.json").read_text(encoding="utf-8"))
-    info = json.loads(augment.MANIFEST.read_text(encoding="utf-8"))
-    if (hashes != baseline["input_sha256"] or hashes != info["inputs"]
+    baseline = json.loads((layout.latest("e6") / "metrics.json").read_text(encoding="utf-8"))
+    info = augment.metadata()
+    if (hashes != baseline["input_sha256"] or (not layout.PUBLIC and hashes != info["inputs"])
             or baseline["e6_sha256"] != digest(Path(e6.__file__))
             or baseline["code_sha256"] != e5.code_hashes()
-            or info["generator_sha256"] != digest(Path(augment.__file__))
+            or (not layout.PUBLIC and info["generator_sha256"] != digest(Path(augment.__file__)))
             or info["extra_sha256"] != digest(augment.EXTRA)):
         raise ValueError("E6 baseline, augmentation code or data changed")
     extra = e0.load(augment.EXTRA)
@@ -50,13 +50,13 @@ def fit(args, train, validation, hashes):
     path = run / "metrics.json"
     saved = json.loads(path.read_text(encoding="utf-8"))
     saved.update(experiment="E7", e7_sha256=digest(Path(__file__)),
-                 augmentation=json.loads(augment.MANIFEST.read_text(encoding="utf-8")))
+                 augmentation=augment.metadata())
     path.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return run
 
 
 def compare_to_e6(rows, probabilities):
-    with (BASELINE / "gold/predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (layout.latest("e6") / "gold/predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
         before = {item["pair_id"]: item for item in csv.DictReader(stream, delimiter=";")}
     if set(before) != {row["pair_id"] for row in rows}:
         raise ValueError("E6 and E7 gold pairs differ")
@@ -81,9 +81,9 @@ def score_gold(run, device, batch_size, train, validation, hashes):
             or saved["e7_sha256"] != digest(Path(__file__))
             or saved["model_sha256"] != digest(path / "model.safetensors")):
         raise ValueError("E7 inputs, code or checkpoint differ from the validation run")
-    baseline = json.loads((BASELINE / "gold/metrics.json").read_text(encoding="utf-8"))
+    baseline = json.loads((layout.latest("e6") / "gold/metrics.json").read_text(encoding="utf-8"))
     if (digest(GOLD) != baseline["gold_sha256"]
-            or baseline["model_sha256"] != json.loads((BASELINE / "metrics.json").read_text())["model_sha256"]):
+            or baseline["model_sha256"] != json.loads((layout.latest("e6") / "metrics.json").read_text())["model_sha256"]):
         raise ValueError("E6 gold evaluation does not match the baseline")
     rows = read_gold()
     if e0.documents(rows).keys() & e0.documents(train + validation).keys():
@@ -106,7 +106,7 @@ def score_gold(run, device, batch_size, train, validation, hashes):
     print(f"Исправлено ошибок E6: {len(changes['fixed'])}, новых: {len(changes['new_errors'])}")
     e2.save_results(run / "gold", rows, probabilities, {
         "gold": report, "gold_sha256": baseline["gold_sha256"], "comparison_to_e6": changes,
-        "comparison_to_e5": e6.compare_to_e5(rows, probabilities), "baseline_e6": BASELINE.name,
+        "comparison_to_e5": e6.compare_to_e5(rows, probabilities), "baseline_e6": layout.latest("e6").name,
         "model_sha256": saved["model_sha256"], "labels_in_matrix_order": e2.LABELS,
         "best_epoch": saved["best_epoch"],
     })

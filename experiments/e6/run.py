@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 from transformers import BertTokenizerFast, set_seed
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
@@ -17,20 +18,29 @@ from experiments.e5 import run as e5
 from experiments.e6 import mine
 
 
-RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS = layout.results("e6")
+
+
+def mining_info():
+    if layout.PUBLIC:
+        layout.check_public_inputs()
+        # The published negatives were mined once with the original E5.
+        # The new E5 run is only a comparison baseline.
+        return {"source": "public", "selected": 52, "extra_sha256": digest(mine.EXTRA)}
+    return json.loads(mine.MANIFEST.read_text(encoding="utf-8"))
 
 
 def load_splits():
     train, validation, hashes = e2.load_splits()
-    info = json.loads(mine.MANIFEST.read_text(encoding="utf-8"))
-    if (hashes != info["splits"] or digest(GOLD) != info["gold_sha256"]
+    info = mining_info()
+    if not layout.PUBLIC and (hashes != info["splits"] or digest(GOLD) != info["gold_sha256"]
             or digest(mine.EXTRA) != info["extra_sha256"]
             or digest(mine.CATALOG) != info["catalog_sha256"]
             or digest(Path(mine.__file__)) != info["mining_code_sha256"]):
         raise ValueError("Mining inputs changed. Check the E6 manifest before training.")
     extra = e0.load(mine.EXTRA)
     if len(extra) != info["selected"] or any(
-        row["label"] != e0.N or row["e5_prediction"] != e0.D for row in extra
+        row["label"] != e0.N or (not layout.PUBLIC and row["e5_prediction"] != e0.D) for row in extra
     ):
         raise ValueError("Expected only E5 false positives with negative silver labels")
     extra_ids = set(e0.documents(extra))
@@ -58,13 +68,13 @@ def fit(args, train, validation, hashes):
     saved = json.loads(path.read_text(encoding="utf-8"))
     saved.update(experiment="E6", architecture="E5", e6_sha256=digest(Path(__file__)),
                  train_counts=dict(Counter(row["label"] for row in train)),
-                 mining=json.loads(mine.MANIFEST.read_text(encoding="utf-8")))
+                 mining=mining_info())
     path.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return run
 
 
 def compare_to_e5(rows, probabilities):
-    folder = mine.CHECKPOINT / "gold"
+    folder = layout.latest("e5") / "gold"
     with (folder / "predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
         baseline = {item["pair_id"]: item for item in csv.DictReader(stream, delimiter=";")}
     if set(baseline) != {row["pair_id"] for row in rows}:
@@ -89,8 +99,9 @@ def score_gold(run, device, batch_size, train, validation, hashes):
             or saved["code_sha256"] != e5.code_hashes() or saved["e6_sha256"] != digest(Path(__file__))
             or saved["model_sha256"] != digest(path / "model.safetensors")):
         raise ValueError("E6 code, inputs or checkpoint differ from the validation run")
-    baseline = json.loads((mine.CHECKPOINT / "gold/metrics.json").read_text(encoding="utf-8"))
-    if digest(GOLD) != baseline["gold_sha256"] or baseline["model_sha256"] != saved["mining"]["e5_model_sha256"]:
+    baseline = json.loads((layout.latest("e5") / "gold/metrics.json").read_text(encoding="utf-8"))
+    if (digest(GOLD) != baseline["gold_sha256"] or
+            (not layout.PUBLIC and baseline["model_sha256"] != saved["mining"]["e5_model_sha256"])):
         raise ValueError("Gold or E5 checkpoint differs from the original experiment")
     rows = read_gold()
     if e0.documents(rows).keys() & e0.documents(train + validation).keys():

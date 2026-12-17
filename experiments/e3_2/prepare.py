@@ -9,17 +9,16 @@ from pathlib import Path
 import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import digest
 from experiments.e2 import run as e2
 from experiments.e3_1 import run as base
 from experiments.e6 import mine
 
-HERE = Path(__file__).resolve().parent
+HERE = layout.results("e3_2") / "prepared"
 TABLE = HERE / "train_inputs.csv"
 MANIFEST = HERE / "manifest.json"
-E2 = e2.RESULTS / "20261217-103907-130971"
-E31 = base.HERE / "results/20261217-114525-126854"
 FOLDS = 5
 
 
@@ -36,7 +35,7 @@ def groups(rows):
 
     for i, row in enumerate(rows):
         for side in "ab":
-            card = {v: row[f"{k}_{side}"] for k, v in mine.COLUMNS.items()}
+            card = {v: row.get(f"{k}_{side}", "") for k, v in mine.COLUMNS.items()}
             keys = [("id", card["row_id"]), ("input", e2.card(row, side)), *mine.keys(card)]
             for key in keys:
                 if key[1]:
@@ -62,7 +61,7 @@ def main():
     args = parser.parse_args()
     train, _, hashes = e2.load_splits()
     config = base.configuration(args, hashes)
-    if config != base.read(E31 / "metrics.json")["config"]:
+    if config != base.read(layout.latest("e3_1") / "metrics.json")["config"]:
         raise ValueError("E3.1 inputs or runtime differ")
     ids = groups(train)
     labels = np.array([row["label"] for row in train])
@@ -74,6 +73,7 @@ def main():
     validate(train, ids, folds)
     args.device, args.batch_size = config["bge"]["device"], config["bge"]["batch_size"]
     logits, timing = base.training_logits(args, train)
+    HERE.mkdir(parents=True, exist_ok=True)
     with TABLE.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.writer(stream, delimiter=";")
         writer.writerow(["pair_id", "group", "fold", "bge_logit"])

@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 from transformers import set_seed
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
@@ -16,8 +17,7 @@ from experiments.e6 import mine
 from experiments.e7 import augment
 from experiments.e9 import model as qwen, run as e9
 
-RESULTS = Path(__file__).resolve().parent / "results"
-BASELINE = e9.RESULTS / "20261217-135007-547909"
+RESULTS = layout.results("e9_1")
 
 
 def read(path):
@@ -27,10 +27,10 @@ def read(path):
 def load_inputs(path):
     train, val, hashes = e2.load_splits()
     config = e9.configuration(path, hashes)
-    if config != read(BASELINE / "metrics.json")["config"]:
+    if config != read(layout.latest("e9") / "metrics.json")["config"]:
         raise ValueError("Qwen3 weights, code, runtime or splits differ from E9")
-    info = read(augment.MANIFEST)
-    if (any(info["inputs"][k] != v for k, v in hashes.items())
+    info = augment.metadata()
+    if not layout.PUBLIC and (any(info["inputs"][k] != v for k, v in hashes.items())
             or info["extra_sha256"] != digest(augment.EXTRA)
             or info["generator_sha256"] != digest(Path(augment.__file__))
             or info["inputs"]["hard_negatives"] != digest(mine.EXTRA)):
@@ -45,7 +45,7 @@ def load_inputs(path):
     config["input_sha256"] = {**hashes, "positives": info["extra_sha256"],
                               "augmentation": digest(augment.MANIFEST)}
     config["code_sha256"]["e9_1"] = digest(Path(__file__))
-    config["baseline_e9"] = BASELINE.name
+    config["baseline_e9"] = layout.latest("e9").name
     config["train_counts"] = dict(Counter(r["label"] for r in train))
     print(f"E9.1 | train {len(train)}, из них {len(extra)} синтетических дублей | "
           f"validation {len(val)}", flush=True)
@@ -75,7 +75,7 @@ def subgroup(row):
 
 
 def diagnostics(rows, probs):
-    with (BASELINE / "gold/predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (layout.latest("e9") / "gold/predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
         old = {r["pair_id"]: r["predicted"] for r in csv.DictReader(stream, delimiter=";")}
     current = {row["pair_id"]: e2.LABELS[int(p.argmax())]
                for row, p in zip(rows, probs, strict=True)}
@@ -98,10 +98,10 @@ def score_gold(run, args, config, tokenizer, model, codes, train, val):
             or len(saved["history"]) != saved["epochs"]
             or saved["adapter_sha256"] != digest(adapter)):
         raise ValueError("Expected a complete E9.1 run with matching inputs and adapter")
-    baseline = read(BASELINE / "gold/metrics.json")
+    baseline = read(layout.latest("e9") / "gold/metrics.json")
     gold_hash = digest(GOLD)
     if (gold_hash != baseline["gold_sha256"]
-            or baseline["adapter_sha256"] != read(BASELINE / "metrics.json")["adapter_sha256"]):
+            or baseline["adapter_sha256"] != read(layout.latest("e9") / "metrics.json")["adapter_sha256"]):
         raise ValueError("Gold or the E9 reference changed")
     rows = read_gold()
     if e0.documents(rows).keys() & e0.documents(train + val).keys():
@@ -110,7 +110,7 @@ def score_gold(run, args, config, tokenizer, model, codes, train, val):
     loader, stats = qwen.make_loader(rows, tokenizer, args.batch_size)
     report, probs, seconds = e9.evaluate(model, loader, rows, codes, args.device)
     comparisons = {f"comparison_to_{k}": e9.compare(rows, probs, folder, gold_hash)
-                   for k, folder in {"e9": BASELINE / "gold", **e9.BASELINES}.items()}
+                   for k, folder in {"e9": layout.latest("e9") / "gold", **e9.baselines()}.items()}
     groups = diagnostics(rows, probs)
     macro = report["macro avg"]["f1-score"]
     delta = macro - baseline["gold"]["macro avg"]["f1-score"]
@@ -126,7 +126,7 @@ def score_gold(run, args, config, tokenizer, model, codes, train, val):
         "experiment": "E9.1", "gold": report, "gold_sha256": gold_hash, "seconds": seconds,
         "best_epoch": saved["best_epoch"], "adapter_sha256": saved["adapter_sha256"],
         "labels_in_matrix_order": e2.LABELS, "tokenization": stats, "subgroups": groups,
-        "baseline_e9": BASELINE.name, "macro_f1_delta_vs_e9": delta, **comparisons,
+        "baseline_e9": layout.latest("e9").name, "macro_f1_delta_vs_e9": delta, **comparisons,
     })
 
 

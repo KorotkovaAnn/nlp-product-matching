@@ -1,0 +1,185 @@
+{
+  "experiment": "e3_2",
+  "dataset": "original",
+  "labels_in_matrix_order": [
+    "not_duplicate",
+    "needs_review",
+    "duplicate"
+  ],
+  "run": "20261217-115435-754762",
+  "device": "mps",
+  "history": [
+    {
+      "fold": 1,
+      "size": 138,
+      "seconds": 41.065805542020826,
+      "train_loss": [
+        0.9632748473971702,
+        0.46420925177077343,
+        0.18434336474792987,
+        0.08294753802733289
+      ],
+      "sha256": "5dbdf9edfabd55d34fa749175e6c944b608982a89c751452987b9c9e1b3259ff"
+    },
+    {
+      "fold": 2,
+      "size": 138,
+      "seconds": 38.270476959005464,
+      "train_loss": [
+        1.0310288055346963,
+        0.6975155611724367,
+        0.2436656840077732,
+        0.09104225519053868
+      ],
+      "sha256": "6a346c28b91dadba46e178ed6beeaffc38812e6923ab98db6cb6f6c3eb3f6680"
+    },
+    {
+      "fold": 3,
+      "size": 137,
+      "seconds": 38.24119562498527,
+      "train_loss": [
+        0.9601112840392373,
+        0.5003108723055233,
+        0.19984440700574355,
+        0.10767550344832919
+      ],
+      "sha256": "c9b6f206880ef3cef3b258e4a15873a02f5e0de73cc6907e5528fa8c28d786f2"
+    },
+    {
+      "fold": 4,
+      "size": 137,
+      "seconds": 38.44462274998659,
+      "train_loss": [
+        0.9768527900088917,
+        0.44920789033174513,
+        0.22029035821557044,
+        0.07351215109229088
+      ],
+      "sha256": "ea54593efbbca2e4976d8d54d776352d279e78f2dfb1dcca53900b66e8020be8"
+    },
+    {
+      "fold": 5,
+      "size": 137,
+      "seconds": 37.88253358399379,
+      "train_loss": [
+        0.9522987391731956,
+        0.3705364897034385,
+        0.16259991739283908,
+        0.0967135145091875
+      ],
+      "sha256": "b142ce6b28bf9514de335410f3f841c02111148af6016e396557b6fa10989d83"
+    }
+  ],
+  "validation": {
+    "not_duplicate": {
+      "precision": 0.9886363636363636,
+      "recall": 0.9666666666666667,
+      "f1-score": 0.9775280898876404,
+      "support": 90.0
+    },
+    "needs_review": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 27.0
+    },
+    "duplicate": {
+      "precision": 0.9387755102040817,
+      "recall": 0.9787234042553191,
+      "f1-score": 0.9583333333333334,
+      "support": 47.0
+    },
+    "accuracy": 0.975609756097561,
+    "macro avg": {
+      "precision": 0.9758039579468152,
+      "recall": 0.9817966903073286,
+      "f1-score": 0.9786204744069913,
+      "support": 164.0
+    },
+    "weighted avg": {
+      "precision": 0.9762178152857595,
+      "recall": 0.975609756097561,
+      "f1-score": 0.9757267972960629,
+      "support": 164.0
+    },
+    "confusion_matrix": [
+      [
+        87,
+        0,
+        3
+      ],
+      [
+        0,
+        27,
+        0
+      ],
+      [
+        1,
+        0,
+        46
+      ]
+    ],
+    "predicted_counts": {
+      "duplicate": 49,
+      "needs_review": 27,
+      "not_duplicate": 88
+    },
+    "duplicate_average_precision_known": 0.9978785538660917
+  },
+  "gold": {
+    "not_duplicate": {
+      "precision": 0.8369565217391305,
+      "recall": 0.9390243902439024,
+      "f1-score": 0.8850574712643678,
+      "support": 164.0
+    },
+    "needs_review": {
+      "precision": 0.84,
+      "recall": 0.8936170212765957,
+      "f1-score": 0.865979381443299,
+      "support": 47.0
+    },
+    "duplicate": {
+      "precision": 0.9310344827586207,
+      "recall": 0.7769784172661871,
+      "f1-score": 0.8470588235294118,
+      "support": 139.0
+    },
+    "accuracy": 0.8685714285714285,
+    "macro avg": {
+      "precision": 0.8693303348325837,
+      "recall": 0.8698732762622283,
+      "f1-score": 0.8660318920790262,
+      "support": 350.0
+    },
+    "weighted avg": {
+      "precision": 0.874727607624759,
+      "recall": 0.8685714285714285,
+      "f1-score": 0.8674046648165132,
+      "support": 350.0
+    },
+    "confusion_matrix": [
+      [
+        154,
+        6,
+        4
+      ],
+      [
+        1,
+        42,
+        4
+      ],
+      [
+        29,
+        2,
+        108
+      ]
+    ],
+    "predicted_counts": {
+      "not_duplicate": 184,
+      "needs_review": 50,
+      "duplicate": 116
+    },
+    "duplicate_average_precision_known": 0.9585934807870857
+  }
+}

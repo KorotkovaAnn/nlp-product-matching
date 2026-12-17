@@ -12,6 +12,7 @@ import numpy as np
 from catboost import CatBoostClassifier, Pool
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e1 import run as e1
@@ -19,9 +20,6 @@ from experiments.e2 import run as e2
 from experiments.e3 import run as e3
 from experiments.e5 import features, run as e5
 
-HERE = Path(__file__).resolve().parent
-BGE_RUN = e3.HERE / "results/20261217-114042-199071"
-E5_RUN = e5.RESULTS / "20261217-105956-504345"
 NAMES = ["tfidf", "rapidfuzz", *features.FEATURE_NAMES, "bge_logit"]
 VARIANTS = {"without_bge": len(NAMES) - 1, "with_bge": len(NAMES)}
 
@@ -31,14 +29,14 @@ def read(path):
 
 
 def configuration(args, inputs):
-    bge = read(BGE_RUN / "metrics.json")["config"]
+    bge = read(layout.latest("e3") / "metrics.json")["config"]
     cb = read(e1.RESULTS / "metrics.json")["config"]
     if (bge["files"] != e3.model_files(args.model) or inputs != bge["input_sha256"]
             or bge["code_sha256"] != digest(Path(e3.__file__))
             or bge["e2_sha256"] != digest(Path(e2.__file__))
             or cb["parameters"] != e1.PARAMETERS or cb["input_sha256"] != inputs
             or cb["code_sha256"] != digest(Path(e1.__file__))
-            or e5.code_hashes() != read(E5_RUN / "metrics.json")["code_sha256"]):
+            or (not layout.PUBLIC and e5.code_hashes() != read(layout.latest("e5") / "metrics.json")["code_sha256"])):
         raise ValueError("E1, E3 or E5 reference inputs, models or code have changed")
     return {"code_sha256": digest(Path(__file__)), "bge": bge, "e5_code": e5.code_hashes(),
             "e1_code": cb["code_sha256"], "catboost": catboost.__version__,
@@ -98,7 +96,7 @@ def fit(run, rows, x):
 
 def evaluate(run, split, rows, vectorizer, config, models):
     output = run if split == "validation" else run / "gold"
-    source = BGE_RUN if split == "validation" else BGE_RUN / "gold"
+    source = layout.latest("e3") / ("gold" if split == "gold" else "")
     if read(source / "metrics.json")["config"] != config["bge"]:
         raise ValueError("E3 configuration mismatch")
     logits = cached_logits(source, rows)
@@ -152,7 +150,7 @@ def main():
     args.device, args.batch_size = config["bge"]["device"], config["bge"]["batch_size"]
     vectorizer = e0.TfidfVectorizer(analyzer="char_wb", ngram_range=e0.NGRAM_RANGE, norm="l2")
     vectorizer.fit(list(e0.documents(train).values()))
-    run = args.gold or HERE / "results" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    run = args.gold or layout.results("e3_1") / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     print(f"E3.1 | train {len(train)}, validation {len(validation)} | {run}", flush=True)
     if not args.gold:
         logits, timing = training_logits(args, train)
@@ -162,8 +160,8 @@ def main():
         evaluate(run, "validation", validation, vectorizer, config, models)
     if args.with_gold or args.gold:
         saved = read(run / "metrics.json")
-        if saved["config"] != config or digest(GOLD) != read(BGE_RUN / "gold/metrics.json")["gold_sha256"]:
-            raise ValueError("Validation setup or gold workbook changed")
+        if saved["config"] != config or digest(GOLD) != read(layout.latest("e3") / "gold/metrics.json")["gold_sha256"]:
+            raise ValueError("Validation setup or gold file changed")
         rows = read_gold()
         if e0.documents(rows).keys() & e0.documents(train + validation).keys():
             raise ValueError("Gold shares card IDs with train or validation")

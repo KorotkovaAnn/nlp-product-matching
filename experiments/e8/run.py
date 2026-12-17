@@ -11,6 +11,7 @@ import torch
 from safetensors.torch import load_file
 from transformers import BertTokenizerFast, set_seed
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e2 import run as e2
@@ -19,8 +20,7 @@ from experiments.e5 import run as e5
 from experiments.e7 import run as e7
 from experiments.e8 import corpus, mlm
 
-HERE = Path(__file__).resolve().parent
-BASELINE = e7.RESULTS / "20261217-112042-053202"
+EXPERIMENT = "E8-public" if layout.PUBLIC else "E8"
 
 
 def read(path):
@@ -29,7 +29,7 @@ def read(path):
 
 def load_splits():
     train, validation, hashes = e7.load_splits()
-    baseline = read(BASELINE / "metrics.json")
+    baseline = read(layout.latest("e7") / "metrics.json")
     if (hashes != baseline["input_sha256"] or baseline["e7_sha256"] != digest(Path(e7.__file__))
             or baseline["code_sha256"] != e5.code_hashes()
             or read(corpus.MANIFEST)["code_sha256"] != digest(Path(corpus.__file__))):
@@ -66,20 +66,20 @@ def fit(args, encoder, train, validation, hashes):
     set_seed(e2.SEED)
     try:
         e5.initialize = adapted
-        e7.RESULTS = HERE / "results"
+        e7.RESULTS = layout.results("e8")
         run = e7.fit(args, train, validation, hashes)
     finally:
         e5.initialize, e7.RESULTS = initialize, previous
     path = run / "metrics.json"
     saved = read(path)
-    saved.update(experiment="E8", e8_sha256=digest(Path(__file__)), mlm=meta,
-                 encoder_dir=str(encoder.resolve()), baseline_e7=BASELINE.name)
+    saved.update(experiment=EXPERIMENT, e8_sha256=digest(Path(__file__)), mlm=meta,
+                 encoder_dir=str(encoder.resolve()), baseline_e7=layout.latest("e7").name)
     path.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return run
 
 
 def compare_to_e7(rows, probabilities):
-    with (BASELINE / "gold/predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (layout.latest("e7") / "gold/predictions.csv").open(encoding="utf-8-sig", newline="") as stream:
         before = {item["pair_id"]: item for item in csv.DictReader(stream, delimiter=";")}
     if set(before) != {row["pair_id"] for row in rows}:
         raise ValueError("E7 and E8 gold pairs differ")
@@ -98,15 +98,15 @@ def compare_to_e7(rows, probabilities):
 def score_gold(run, device, batch_size, train, validation, hashes):
     saved = read(run / "metrics.json")
     path = run / "model"
-    if (saved.get("experiment") != "E8" or saved["input_sha256"] != hashes
+    if (saved.get("experiment") != EXPERIMENT or saved["input_sha256"] != hashes
             or saved["code_sha256"] != e5.code_hashes()
             or saved["e8_sha256"] != digest(Path(__file__))
             or saved["mlm"]["mlm_sha256"] != digest(Path(mlm.__file__))
             or saved["model_sha256"] != digest(path / "model.safetensors")):
         raise ValueError("E8 inputs, code or checkpoint differ from the validation run")
-    baseline = read(BASELINE / "gold/metrics.json")
+    baseline = read(layout.latest("e7") / "gold/metrics.json")
     if (digest(GOLD) != baseline["gold_sha256"]
-            or baseline["model_sha256"] != read(BASELINE / "metrics.json")["model_sha256"]):
+            or baseline["model_sha256"] != read(layout.latest("e7") / "metrics.json")["model_sha256"]):
         raise ValueError("E7 gold evaluation differs from the baseline")
     rows = read_gold()
     if e0.documents(rows).keys() & e0.documents(train + validation).keys():
@@ -128,8 +128,8 @@ def score_gold(run, device, batch_size, train, validation, hashes):
               f"F1 {metrics['f1-score']:.2%}")
     print(f"Исправлено ошибок E7: {len(changes['fixed'])}, новых: {len(changes['new_errors'])}")
     e2.save_results(run / "gold", rows, probabilities, {
-        "gold": report, "gold_sha256": baseline["gold_sha256"], "comparison_to_e7": changes,
-        "baseline_e7": BASELINE.name, "model_sha256": saved["model_sha256"],
+        "experiment": EXPERIMENT, "gold": report, "gold_sha256": baseline["gold_sha256"], "comparison_to_e7": changes,
+        "baseline_e7": layout.latest("e7").name, "model_sha256": saved["model_sha256"],
         "labels_in_matrix_order": e2.LABELS, "best_epoch": saved["best_epoch"],
     })
     e4.save_attributes(run / "gold", details)
@@ -154,13 +154,13 @@ def main():
         parser.error("MPS недоступен этому процессу. Проверьте запуск из терминала macOS.")
     if args.device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is unavailable")
-    print(f"E8 | {e2.MODEL_ID} | устройство: {args.device}", flush=True)
+    print(f"{EXPERIMENT} | {e2.MODEL_ID} | устройство: {args.device}", flush=True)
     splits = load_splits()
     run = args.gold
     if run is None:
         encoder = args.encoder
         if encoder is None:
-            encoder = HERE / "encoders" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            encoder = layout.results("e8") / "encoders" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             mlm.train(args, encoder, *splits)
             gc.collect()
             if args.device == "mps":

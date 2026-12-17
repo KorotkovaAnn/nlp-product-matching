@@ -10,12 +10,12 @@ import catboost
 import numpy as np
 from catboost import CatBoostClassifier, Pool
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 
 
-HERE = Path(__file__).resolve().parent
-RESULTS = HERE / "results"
+RESULTS = layout.results("e1")
 MODEL = RESULTS / "catboost.cbm"
 PARAMETERS = {
     "loss_function": "MultiClass",
@@ -121,7 +121,7 @@ def main(gold=False):
         model.load_model(str(MODEL))
         reference = json.loads((e0.RESULTS / "gold/metrics.json").read_text(encoding="utf-8"))
         if reference["gold_sha256"] != digest(GOLD):
-            raise ValueError("The gold workbook differs from E0")
+            raise ValueError("The gold file differs from E0")
         rows = read_gold()
         if (corpus.keys() | validation_ids) & e0.documents(rows).keys():
             raise ValueError("Gold overlaps train or validation")

@@ -51,7 +51,7 @@
 
 ## Эксперименты и результаты
 
-Все модели сравнивали на одних и тех же 350 парах gold. **Macro F1** усредняет F1 трёх классов с равными весами. **F1 дублей** показывает, насколько точно и полно модель распознаёт класс «Дубль».
+В таблице сохранены результаты на исходных данных до дополнительного обезличивания. Все модели сравнивали на одних и тех же 350 парах gold. **Macro F1** усредняет F1 трёх классов с равными весами. **F1 дублей** показывает, насколько точно и полно модель распознаёт класс «Дубль».
 
 | Эксперимент | Подход | Macro F1 | F1 дублей |
 |---|---|---:|---:|
@@ -90,55 +90,46 @@ python -m pip install -r requirements.txt
 
 Откройте ноутбук в PyCharm или VS Code и выберите ядро из `.venv`. Для разделов 1–5 достаточно публичных CSV. Разделы 6–8 используют локальную копию `DeepPavlov/rubert-base-cased`, а раздел 8 также требует обученную модель E2.
 
-**Ограничения воспроизводимости.** Метрики в таблице получены на исходных файлах разметки. Скрипты в [experiments](experiments/) проверяют их контрольные суммы. В публичных CSV дополнительно заменены номера экземпляров, автомобилей и карт. Это может повлиять на токенизацию и результаты. Исходные данные и веса моделей в репозиторий не входят.
-
 ## Запуск экспериментов
 
-Выполняйте команды из корня проекта после `source .venv/bin/activate`. Примеры рассчитаны на Mac с Apple Silicon. Для CPU или NVIDIA замените `--device mps` на `--device cpu` или `--device cuda`. В эксперименте E3 использовали CPU.
+Команды выполняйте из корня проекта в активированном окружении. По умолчанию скрипты читают [публичные CSV](data/public/README.md). Для E0 и E1 достаточно файлов из репозитория и зависимостей из `requirements.txt`.
 
-**Что понадобится локально**
+**Исходные результаты** хранятся отдельно в [архиве метрик](experiments/metrics/original/). Там же лежат [ответы моделей на gold](experiments/metrics/original/predictions.csv) без текстов карточек. При повторном обучении на публичных данных результаты могут отличаться из-за замены номеров в названиях.
 
-- В `data/labels/` должны лежать исходные `train_pairs.csv`, `validation_pairs.csv` и `gold_pairs_350_review.xlsx`. Для E6–E8 нужен также `data/nomenclature_for_matching.csv`.
-- Скрипты читают веса с диска. ruBERT нужен в кэше Hugging Face в [ревизии E2](experiments/e2/run.py), BGE — в `~/bge-reranker-v2-m3`, Qwen — в `~/Qwen3-0.6B`. Для BGE и Qwen другой путь можно передать через `--model`.
-- Для E3.1, E3.2 и E6–E9.1 в коде указаны конкретные папки предыдущих запусков. При повторении с нуля нужно обновить пути к ним **до запуска зависимого эксперимента**. Скрипты проверяют контрольные суммы кода, данных и моделей.
+### Быстрый старт на CPU
 
-Сначала выполните E0. Для полного повторения экспериментов идите по блокам сверху вниз.
-
-В командах с `--with-gold` оценка на gold начинается сразу после обучения или подбора порогов. Чтобы ограничиться проверкой на validation, уберите этот флаг. Чтобы оценить уже сохранённую модель, замените его на `--gold <путь к папке запуска>`.
-
-<details>
-<summary><strong>E0 и E1</strong> · Правила и CatBoost</summary>
-
-E0 сохраняет пороги и контрольные суммы. E1 использует результаты E0. Повторный запуск обновляет файлы в `experiments/e0/results/` и `experiments/e1/results/`.
+Сначала запустите E0. Он сохраняет настройки, контрольные суммы и предсказания, которые используют следующие эксперименты. Для E1 понадобятся оба шага E0.
 
 ```bash
 python -m experiments.e0.run
 python -m experiments.e0.gold
-
 python -m experiments.e1.run
 python -m experiments.e1.run --gold
 ```
 
-</details>
+Метрики E0 и E1 появятся в `experiments/e0/results/public/` и `experiments/e1/results/public/`. В каждой папке лежит `metrics.json` для validation и подкаталог `gold/` с метриками, предсказаниями и ошибками. Повторный запуск обновляет эти файлы.
+
+### Нейросети и ансамбли
+
+Скачайте только нужные модели. Пропустите этот шаг, если они уже есть локально. ruBERT загружается из кэша Hugging Face. Для BGE и Qwen можно указать другую папку с помощью `--model`.
+
+```bash
+hf download DeepPavlov/rubert-base-cased --revision 4036cab694767a299f2b9e6492909664d9414229 --include "pytorch_model.bin" "*.json" "vocab.txt"
+hf download BAAI/bge-reranker-v2-m3 --local-dir "$HOME/bge-reranker-v2-m3"
+hf download Qwen/Qwen3-0.6B --local-dir "$HOME/Qwen3-0.6B"
+```
+
+Примеры рассчитаны на Mac с Apple Silicon. Для CPU или NVIDIA замените `--device mps` на `--device cpu` или `--device cuda`. Флаг `--with-gold` включает оценку после обучения или подбора порогов. Для отдельной оценки сохранённой модели замените его на `--gold <путь к папке запуска>`.
+
+Начиная с E2, каждый запуск создаёт каталог `experiments/<эксперимент>/results/public/<дата-время>/`. Зависимые эксперименты выбирают последний запуск с сохранёнными метриками validation. Запускайте предшествующие этапы с `--with-gold`, чтобы для сравнения были доступны и прогнозы gold. Для выбора конкретного запуска задайте переменную вида `MATCH_E2_RUN` или `MATCH_E3_1_RUN` с путём к его папке.
 
 <details>
 <summary><strong>E2, E4 и E5</strong> · ruBERT и технические характеристики</summary>
 
-Для E2 обучение и оценка запускаются отдельно. После обучения скопируйте из строки `Gold:` команду с путём к новому запуску.
+Эти эксперименты можно запускать независимо после E0. Для E4 в основной таблице приведён результат на 10 эпохах.
 
 ```bash
-python -m experiments.e2.run --device mps --epochs 5
-```
-
-Пример оценки сохранённой модели E2 из таблицы результатов.
-
-```bash
-python -m experiments.e2.run --device mps --gold experiments/e2/results/20261217-103907-130971
-```
-
-E4 и E5 можно запускать независимо после E0. Для E4 в таблице приведён результат эксперимента на 10 эпохах.
-
-```bash
+python -m experiments.e2.run --device mps --epochs 5 --with-gold
 python -m experiments.e4.run --device mps --epochs 5 --with-gold
 python -m experiments.e4.run --device mps --epochs 10 --with-gold
 python -m experiments.e5.run --device mps --epochs 5 --with-gold
@@ -149,16 +140,11 @@ python -m experiments.e5.run --device mps --epochs 5 --with-gold
 <details>
 <summary><strong>E3, E3.1 и E3.2</strong> · BGE и ансамбли</summary>
 
-E3 подбирает пороги на validation. Для E3.1 нужны результаты E1, E3 и E5. Проверьте пути `BGE_RUN` и `E5_RUN` в [коде E3.1](experiments/e3_1/run.py).
+Для E3 нужен E0. Для E3.1 нужны E1 и E3. Для E3.2 дополнительно запустите E2. Команда `prepare` заново формирует пять частей train и вычисляет оценки BGE для текущих данных.
 
 ```bash
 python -m experiments.e3.run --device cpu --with-gold
 python -m experiments.e3_1.run --with-gold
-```
-
-Для E3.2 проверьте пути `E2` и `E31` в [prepare.py](experiments/e3_2/prepare.py). Первая команда готовит разбиение на пять частей и оценки BGE. Если `train_inputs.csv` и `manifest.json` уже подготовлены для этих запусков, достаточно второй команды.
-
-```bash
 python -m experiments.e3_2.prepare
 python -m experiments.e3_2.run --device mps --with-gold
 ```
@@ -168,15 +154,13 @@ python -m experiments.e3_2.run --device mps --with-gold
 <details>
 <summary><strong>E6, E7 и E8</strong> · Дополнительные пары и предобучение</summary>
 
-Выполняйте по порядку после E5. Проверьте `CHECKPOINT` в [mine.py](experiments/e6/mine.py) и `BASELINE` в [E7](experiments/e7/run.py) и [E8](experiments/e8/run.py). Команды `mine`, `augment` и `corpus` обновляют подготовленные файлы. Пропустите их, если файлы уже соответствуют выбранным запускам.
+После E5 выполняйте команды по порядку. E6 и E7 загружают готовые дополнительные пары из `data/public/`. Повторный отбор из справочника и генерация пар не нужны.
+
+**E8-public** использует для предобучения уникальные нормализованные названия из исходных 687 пар публичного train. Около 10% названий отложены для контроля восстановления пропусков. В исходном E8 был отдельный корпус из закрытого справочника. Эти варианты различаются по объёму и составу данных для предобучения.
 
 ```bash
-python -m experiments.e6.mine --device cpu
 python -m experiments.e6.run --device mps --epochs 5 --with-gold
-
-python -m experiments.e7.augment
 python -m experiments.e7.run --device mps --epochs 5 --with-gold
-
 python -m experiments.e8.corpus
 python -m experiments.e8.run --device mps --epochs 5 --with-gold
 ```
@@ -186,7 +170,7 @@ python -m experiments.e8.run --device mps --epochs 5 --with-gold
 <details>
 <summary><strong>E9 и E9.1</strong> · Qwen3-0.6B с LoRA</summary>
 
-Для сравнения на gold нужны предсказания E2 и E3.2, указанные в `BASELINES` в [E9](experiments/e9/run.py). E9.1 использует результаты E9 по пути `BASELINE` в [E9.1](experiments/e9_1/run.py) и проверяет исходные файлы дополнений E6 и E7. В обучение E9.1 входят только 52 дополнительных дубля из E7 и 687 исходных пар.
+Запустите E9 после E0, затем E9.1. Если доступны прогнозы E2 и E3.2, скрипт дополнительно сравнит с ними ответы Qwen. E9.1 добавляет к train только 52 синтетических дубля.
 
 ```bash
 python -m experiments.e9.run --device mps --epochs 5 --with-gold
@@ -195,6 +179,11 @@ python -m experiments.e9_1.run --device mps --epochs 5 --with-gold
 
 </details>
 
-**Где смотреть результаты.** Начиная с E2, каждый новый запуск получает каталог `experiments/<эксперимент>/results/<дата-время>/`. В нём лежат метрики validation в `metrics.json`, а после оценки на gold — `gold/metrics.json`, `gold/predictions.csv` и `gold/errors.csv`.
+<details>
+<summary>Локальный режим для владельцев исходных данных</summary>
 
-[Журнал экспериментов](experiments/RESULTS.md) содержит параметры обучения, подробные метрики и разбор ошибок. Исходная концепция с гипотезами и планами дальнейшей работы хранится локально в `CONCEPT.md`.
+`export MATCH_DATA=original` переключает скрипты на `data/labels/` с исходными CSV и `gold_pairs_350_review.xlsx`. Повторите этапы с E0 в этом режиме. Новые результаты сохраняются в `results/original/` внутри папки эксперимента. Для E3.1 в этом режиме дополнительно требуется E5. Для E6–E8 нужен `data/nomenclature_for_matching.csv`. Перед E6 выполните `python -m experiments.e6.mine --device cpu`, перед E7 — `python -m experiments.e7.augment`. Для E9.1 нужны оба подготовленных файла. Вернуться к публичным данным можно командой `unset MATCH_DATA`.
+
+</details>
+
+[Журнал экспериментов](experiments/RESULTS.md) содержит параметры обучения, подробные метрики и разбор ошибок.

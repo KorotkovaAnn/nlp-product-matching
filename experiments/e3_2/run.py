@@ -12,6 +12,7 @@ import torch
 import transformers
 from catboost import CatBoostClassifier, Pool
 
+from experiments import paths as layout
 from experiments.e0 import run as e0
 from experiments.e0.gold import GOLD, digest, read_gold
 from experiments.e1 import run as e1
@@ -19,7 +20,7 @@ from experiments.e2 import run as e2
 from experiments.e3_1 import run as base
 from experiments.e3_2 import oof, prepare
 
-RESULTS = prepare.HERE / "results"
+RESULTS = layout.results("e3_2")
 NAMES = base.NAMES + [f"rubert_{label}" for label in e2.LABELS]
 
 
@@ -35,14 +36,14 @@ def save(path, data):
 
 def inputs():
     train, val, hashes = e2.load_splits()
-    ref = base.read(prepare.E2 / "metrics.json")
+    ref = base.read(layout.latest("e2") / "metrics.json")
     manifest = base.read(prepare.MANIFEST)
     cfg = manifest["e31_config"]
     if (hashes != manifest["inputs"] or hashes != ref["input_sha256"]
             or digest(prepare.TABLE) != manifest["table_sha256"]
             or digest(Path(prepare.__file__)) != manifest["prepare_sha256"]
             or digest(Path(prepare.mine.__file__)) != manifest["mine_sha256"]
-            or cfg != base.read(prepare.E31 / "metrics.json")["config"]
+            or cfg != base.read(layout.latest("e3_1") / "metrics.json")["config"]
             or cfg["code_sha256"] != digest(Path(base.__file__))
             or cfg["e5_code"] != base.e5.code_hashes()
             or cfg["e1_code"] != digest(Path(e1.__file__))
@@ -87,16 +88,16 @@ def changes(rows, predicted, old):
 
 def evaluate(run, split, rows, vectorizer, meta):
     sub = "gold" if split == "gold" else ""
-    e2_dir, e31_dir = prepare.E2 / sub, prepare.E31 / sub
+    e2_dir, e31_dir = layout.latest("e2") / sub, layout.latest("e3_1") / sub
     src = base.read(e31_dir / "metrics.json")
     if (base.read(e2_dir / "metrics.json")["model_sha256"] != meta["config"]["e2_model"]
-            or src["bge_predictions_sha256"] != digest(base.BGE_RUN / sub / "predictions.csv")):
+            or src["bge_predictions_sha256"] != digest(layout.latest("e3") / sub / "predictions.csv")):
         raise ValueError("Unexpected cached evaluation scores")
     previous = reference(rows, e31_dir)
     bert = reference(rows, e2_dir)
     probs = np.array([[float(r[f"p_{label}"]) for label in e2.LABELS] for r in bert])
     oof.check_probs(probs, len(rows))
-    x = base.matrix(rows, vectorizer, base.cached_logits(base.BGE_RUN / sub, rows))
+    x = base.matrix(rows, vectorizer, base.cached_logits(layout.latest("e3") / sub, rows))
     pool = Pool(np.column_stack((x, probs)), feature_names=NAMES)
     if digest(run / "stack.cbm") != meta["model_sha256"]:
         raise ValueError("Stack checkpoint changed")
@@ -137,8 +138,8 @@ def main():
     run = args.gold or args.resume or RESULTS / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     config = {"manifest": digest(prepare.MANIFEST), "code": digest(Path(__file__)),
               "oof_code": digest(Path(oof.__file__)), "e2_model": ref["model_sha256"],
-              "e2_run": prepare.E2.name, "e31_run": prepare.E31.name,
-              "e2_reference": digest(prepare.E2 / "metrics.json"), "features": NAMES,
+              "e2_run": layout.latest("e2").name, "e31_run": layout.latest("e3_1").name,
+              "e2_reference": digest(layout.latest("e2") / "metrics.json"), "features": NAMES,
               "parameters": e1.PARAMETERS, "labels_in_matrix_order": e2.LABELS,
               "folds": prepare.FOLDS, "epochs": ref["best_epoch"], "schedule_epochs": ref["epochs"],
               "seed": ref["seed"], "torch": torch.__version__, "transformers": transformers.__version__}
@@ -165,8 +166,8 @@ def main():
     if args.with_gold or args.gold:
         saved = base.read(run / "metrics.json")
         if (saved["config"] != config or any(digest(GOLD) != base.read(path / "gold/metrics.json")["gold_sha256"]
-                                             for path in (prepare.E2, prepare.E31))):
-            raise ValueError("Validation configuration or gold workbook changed")
+                                             for path in (layout.latest("e2"), layout.latest("e3_1")))):
+            raise ValueError("Validation configuration or gold file changed")
         rows = read_gold()
         if e0.documents(rows).keys() & e0.documents(train + val).keys():
             raise ValueError("Gold overlaps train or validation")
